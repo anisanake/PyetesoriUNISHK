@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="sq" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Departamenti i Informatikës — Pyetësor i Standardizuar</title>
+    <!-- Ngarkimi i Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Ngarkimi i fonteve Inter dhe JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Rregulla të posaçme për printim / eksport PDF për komisionin e konferencës */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                font-size: 11pt !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            header {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                border-bottom: 2px solid #0f172a !important;
+                box-shadow: none !important;
+                padding: 1rem 0 !important;
+            }
+            header * {
+                color: #0f172a !important;
+            }
+            section {
+                break-inside: avoid;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin-bottom: 1.25rem !important;
+            }
+            .section-header {
+                background: #f1f5f9 !important;
+                color: #0f172a !important;
+                border-bottom: 1px solid #cbd5e1 !important;
+            }
+            .section-header * {
+                color: #0f172a !important;
+            }
+            #questionnaire-body {
+                opacity: 1 !important;
+                pointer-events: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-600 selection:text-white min-h-screen flex flex-col">
+
+<!-- Mesazhe Njoftuese (Toast) - Zëvendëson alert() -->
+<div id="toast-container" class="no-print fixed top-20 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+<!-- Modal Konfirmimi për Fshirje - Zëvendëson confirm() -->
+<div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+        <div class="flex items-center gap-3 text-rose-600 mb-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900">Konfirmo veprimin</h3>
+        </div>
+        <p id="modal-message" class="text-sm text-slate-600 leading-relaxed mb-6"></p>
+        <div class="flex items-center justify-end gap-3">
+            <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Anulo</button>
+            <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">Po, vazhdo</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal i Raportit Psikometrik për Komisionin e Konferencës -->
+<div id="psychometric-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full my-8 overflow-hidden">
+        <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+            <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-teal-400 font-bold">Paneli i Verifikimit Metodologjik</span>
+                <h3 class="text-lg font-bold">Raporti Psikometrik dhe Llogaritjet e Formularit Aktual</h3>
+            </div>
+            <button type="button" onclick="closePsychometricModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div id="psychometric-modal-body" class="p-6 max-h-[75vh] overflow-y-auto space-y-6 text-sm">
+            <!-- Gjenerohet dinamikisht nga JS -->
+        </div>
+        <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">Algoritmet sipas Buysse et al. (1989), Cohen (1988), Spitzer et al. (2006), Kroenke et al. (2001), Scheier et al. (1994).</span>
+            <button type="button" onclick="closePsychometricModal()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+                Mbyll Raportin
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Shiriti i Progresit dhe Kronometri (Sticky Top Bar) -->
+<div class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 flex-1 min-w-[200px]">
+            <div class="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                Progresi: <span id="progress-text" class="font-mono font-bold text-indigo-600">0%</span>
+            </div>
+            <div class="w-full max-w-xs bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button type="button" onclick="fillConferenceDemo()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+                Plotëso Shembull (Demo)
+            </button>
+            <button type="button" onclick="openPsychometricModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 transition">
+                Raporti Psikometrik
+            </button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+                Printo / PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Header Akademik -->
+<header class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-semibold tracking-wide uppercase">
+                <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                Departamenti i Informatikës • Protokoll Kërkimor i Standardizuar
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
+                <span class="px-2.5 py-1 rounded-lg bg-white/10">PSQI • PSS-10 • GAD-7 • PHQ-9 • LOT-R</span>
+                <span class="px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-200 border border-teal-400/30">100% Anonime</span>
+            </div>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight mb-3">
+            Gjumi, Stresi, Ankthi dhe Depresioni te Studentët Universitarë
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-4xl leading-relaxed">
+            Instrument kërkimor i standardizuar për vlerësimin e cilësisë së gjumit, stresit të perceptuar, simptomave të ankthit e depresionit dhe ngarkesës akademike. Kohëzgjatja mesatare e plotësimit: <strong>15–20 minuta</strong>.
+        </p>
+
+        <!-- Navigimi kryesor (Pyetësori vs Dataset-i & CSV) -->
+        <div class="no-print mt-7 pt-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap gap-2">
+                <button id="tab-btn-survey" type="button" onclick="switchTab('survey')" class="px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-indigo-600 text-white shadow-md">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Pyetësori i Standardizuar (Seksionet A–G)
+                </button>
+                <button id="tab-btn-data" type="button" onclick="switchTab('data')" class="px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+                    </svg>
+                    Baza e të Dhënave & Eksporti CSV
+                    <span id="badge-count" class="ml-1 px-2 py-0.5 text-xs font-mono font-bold rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">0</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Përmbajtja Kryesore -->
+<main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ========================================================= -->
+    <!-- PAMJA 1: PYETËSORI I STANDARDIZUAR                        -->
+    <!-- ========================================================= -->
+    <div id="view-survey" class="space-y-8">
+
+        <!-- Navigimi i Shpejtë midis Seksioneve -->
+        <nav class="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+            <span class="text-slate-400 px-2">Shko te:</span>
+            <a href="#sec-consent" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">Pëlqimi</a>
+            <a href="#sec-a" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">A. Sociodemografike</a>
+            <a href="#sec-b" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">B. PSQI (Gjumi)</a>
+            <a href="#sec-c" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">C. PSS-10 (Stresi)</a>
+            <a href="#sec-d" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">D. GAD-7 (Ankthi)</a>
+            <a href="#sec-e" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">E. PHQ-9 (Depresioni)</a>
+            <a id="nav-link-f" href="#sec-f" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">F. LOT-R (Optimizmi)</a>
+            <a href="#sec-g" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">G. Eksploruese</a>
+        </nav>
+
+        <!-- Kartela Përmbledhëse pas Dërgimit -->
+        <div id="submission-summary-card" class="hidden bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-teal-700/50">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <div class="text-teal-300 text-xs font-bold uppercase tracking-wider mb-1">✓ Regjistrimi u krye me sukses</div>
+                    <h2 class="text-xl sm:text-2xl font-bold">Faleminderit për pjesëmarrjen në studim!</h2>
+                    <p class="text-slate-300 text-xs sm:text-sm mt-1">ID Anonime e Sesionit: <span id="sum-id" class="font-mono font-bold text-teal-300"></span></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openPsychometricModal()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+                        Shiko Profilin Psikometrik
+                    </button>
+                    <button type="button" onclick="switchTab('data')" class="px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition">
+                        Shkarko CSV →
+                    </button>
+                </div>
+            </div>
+            <div id="sum-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-5 border-t border-white/15 text-xs"></div>
+        </div>
+
+        <form id="standardized-form" novalidate class="space-y-8">
+
+            <!-- ========================================================= -->
+            <!-- HYRJA DHE PËLQIMI I INFORMUAR (ETIKA)                     -->
+            <!-- ========================================================= -->
+            <section id="sec-consent" class="bg-white rounded-2xl shadow-sm border-2 border-indigo-200 overflow-hidden">
+                <div class="section-header bg-indigo-950 px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-mono font-bold text-xs flex items-center justify-center">ETIKA</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Hyrje dhe Pëlqimi i informuar</h2>
+                            <p class="text-xs text-indigo-200">Protokolli etik i kërkimit shkencor (miratuar për përdorim universitar)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-5 text-sm text-slate-700 leading-relaxed">
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                        <p class="font-semibold text-slate-900">I/E nderuar student/e,</p>
+                        <p>
+                            Ju ftojmë të merrni pjesë në një studim mbi cilësinë e gjumit, stresin dhe mirëqenien psikologjike të studentëve universitarë. Pjesëmarrja është <strong>vullnetare dhe anonime</strong>: nuk kërkohet emri, numri i studentit apo ndonjë e dhënë tjetër identifikuese. Të dhënat do të përdoren vetëm për qëllime shkencore dhe do të raportohen vetëm në formë të përmbledhur.
+                        </p>
+                        <p>
+                            Nuk ka përgjigje të sakta apo të gabuara; ju lutemi përgjigjuni sipas përvojës suaj të vërtetë. Mund të ndërprisni plotësimin në çdo moment para dërgimit, pa asnjë pasojë.
+                        </p>
+                        <div class="pt-2 border-t border-slate-200 text-xs text-slate-600 grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="p-3 rounded-lg bg-white border border-slate-200">
+                                <strong class="text-slate-900 block mb-0.5">Mbështetje Psikologjike (Protokolli i Etikës):</strong>
+                                Nëse disa pyetje ju shkaktojnë shqetësim, kontaktoni Shërbimin Psikologjik të Universitetit ose Linjën Kombëtare të Këshillimit Psikologjik (<strong>116 111</strong> / Emergjenca: <strong>127</strong>).
+                            </div>
+                            <div class="p-3 rounded-lg bg-white border border-slate-200">
+                                <strong class="text-slate-900 block mb-0.5">Kontakti i Ekipit Kërkimor:</strong>
+                                Departamenti i Informatikës — Grupi Kërkimor i Projektit (<em>kerkim.informatike@univ.edu.al</em>).
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kutia e Pëlqimit të Detuyrueshëm -->
+                    <div class="p-4 rounded-xl bg-indigo-50/80 border border-indigo-200">
+                        <label class="flex items-start gap-3.5 cursor-pointer">
+                            <input type="checkbox" id="consent_checkbox" name="consent_checkbox" required
+                                   class="mt-1 w-5 h-5 rounded border-indigo-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
+                            <span class="text-sm font-semibold text-indigo-950">
+                                    Kam lexuar informacionin e mësipërm, jam 18 vjeç ose më shumë dhe pranoj vullnetarisht të marr pjesë në studim. <span class="text-rose-600">*</span>
+                                </span>
+                        </label>
+                        <p id="err-consent_checkbox" class="hidden mt-2 text-xs font-semibold text-rose-600"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TRUPI I PYETËSORIT (Zhbllokohet pas dhënies së pëlqimit) -->
+            <div id="questionnaire-body" class="space-y-8 transition-opacity duration-300 opacity-50 pointer-events-none">
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI A: TË DHËNA SOCIODEMOGRAFIKE DHE AKADEMIKE       -->
+                <!-- ========================================================= -->
+                <section id="sec-a" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-sm flex items-center justify-center">A</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Seksioni A: Të dhëna sociodemografike dhe akademike</h2>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- A1. Mosha -->
+                        <div>
+                            <label for="a1_age" class="block text-sm font-semibold text-slate-800 mb-1.5">A1. Mosha (në vite) <span class="text-rose-500">*</span></label>
+                            <input type="number" id="a1_age" name="a1_age" min="18" max="65" placeholder="p.sh. 20" required
+                                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <p id="err-a1_age" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A2. Gjinia -->
+                        <div>
+                            <label for="a2_gender" class="block text-sm font-semibold text-slate-800 mb-1.5">A2. Gjinia <span class="text-rose-500">*</span></label>
+                            <select id="a2_gender" name="a2_gender" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Mashkull">Mashkull</option>
+                                <option value="Femër">Femër</option>
+                                <option value="Tjetër">Tjetër</option>
+                                <option value="Preferoj të mos përgjigjem">Preferoj të mos përgjigjem</option>
+                            </select>
+                            <p id="err-a2_gender" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A3. Niveli i studimeve -->
+                        <div>
+                            <label for="a3_level" class="block text-sm font-semibold text-slate-800 mb-1.5">A3. Niveli i studimeve <span class="text-rose-500">*</span></label>
+                            <select id="a3_level" name="a3_level" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Bachelor">Bachelor</option>
+                                <option value="Master">Master</option>
+                                <option value="Doktoraturë">Doktoraturë</option>
+                            </select>
+                            <p id="err-a3_level" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A4. Viti i studimeve -->
+                        <div>
+                            <label for="a4_year" class="block text-sm font-semibold text-slate-800 mb-1.5">A4. Viti i studimeve <span class="text-rose-500">*</span></label>
+                            <select id="a4_year" name="a4_year" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="I">Viti I</option>
+                                <option value="II">Viti II</option>
+                                <option value="III">Viti III</option>
+                                <option value="IV ose më shumë">Viti IV ose më shumë</option>
+                            </select>
+                            <p id="err-a4_year" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A5. Fusha e studimit -->
+                        <div class="md:col-span-2">
+                            <label for="a5_field" class="block text-sm font-semibold text-slate-800 mb-1.5">A5. Fusha e studimit <span class="text-rose-500">*</span></label>
+                            <select id="a5_field" name="a5_field" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni fushën e studimit...</option>
+                                <option value="Inxhinieri, informatikë, arkitekturë">Inxhinieri, informatikë, arkitekturë</option>
+                                <option value="Shkenca natyrore">Shkenca natyrore</option>
+                                <option value="Shkenca sociale, ekonomi, drejtësi">Shkenca sociale, ekonomi, drejtësi</option>
+                                <option value="Shkenca shëndetësore">Shkenca shëndetësore</option>
+                                <option value="Arte dhe shkenca humane">Arte dhe shkenca humane</option>
+                                <option value="Shkenca edukimi">Shkenca edukimi</option>
+                            </select>
+                            <p id="err-a5_field" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A6. Vendbanimi gjatë studimeve -->
+                        <div>
+                            <label for="a6_residence_study" class="block text-sm font-semibold text-slate-800 mb-1.5">A6. Vendbanimi gjatë studimeve <span class="text-rose-500">*</span></label>
+                            <select id="a6_residence_study" name="a6_residence_study" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Me familjen">Me familjen</option>
+                                <option value="Në konvikt">Në konvikt</option>
+                                <option value="Me qira (vetëm ose me shokë)">Me qira (vetëm ose me shokë)</option>
+                                <option value="Tjetër">Tjetër</option>
+                            </select>
+                            <p id="err-a6_residence_study" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A7. Vendbanimi i origjinës -->
+                        <div>
+                            <label for="a7_origin" class="block text-sm font-semibold text-slate-800 mb-1.5">A7. Vendbanimi i origjinës <span class="text-rose-500">*</span></label>
+                            <select id="a7_origin" name="a7_origin" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Qytet">Qytet</option>
+                                <option value="Fshat">Fshat</option>
+                            </select>
+                            <p id="err-a7_origin" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A8. Fëmijë i vetëm -->
+                        <div>
+                            <label for="a8_only_child" class="block text-sm font-semibold text-slate-800 mb-1.5">A8. A jeni fëmijë i vetëm? <span class="text-rose-500">*</span></label>
+                            <select id="a8_only_child" name="a8_only_child" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Po">Po</option>
+                                <option value="Jo">Jo</option>
+                            </select>
+                            <p id="err-a8_only_child" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A9. Gjendja civile -->
+                        <div>
+                            <label for="a9_marital" class="block text-sm font-semibold text-slate-800 mb-1.5">A9. Gjendja civile <span class="text-rose-500">*</span></label>
+                            <select id="a9_marital" name="a9_marital" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Beqar/e pa partner">Beqar/e pa partner</option>
+                                <option value="Beqar/e me partner">Beqar/e me partner</option>
+                                <option value="I/e martuar">I/e martuar</option>
+                            </select>
+                            <p id="err-a9_marital" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A10. Punësimi gjatë studimeve -->
+                        <div>
+                            <label for="a10_work" class="block text-sm font-semibold text-slate-800 mb-1.5">A10. A punoni gjatë studimeve? <span class="text-rose-500">*</span></label>
+                            <select id="a10_work" name="a10_work" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="" disabled selected>Zgjidhni...</option>
+                                <option value="Jo">Jo</option>
+                                <option value="Me kohë të pjesshme">Me kohë të pjesshme</option>
+                                <option value="Me kohë të plotë">Me kohë të plotë</option>
+                            </select>
+                            <p id="err-a10_work" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- A11. Nota mesatare -->
+                        <div>
+                            <label for="a11_gpa" class="block text-sm font-semibold text-slate-800 mb-1.5">A11. Nota mesatare (shkalla 4–10) <span class="text-rose-500">*</span></label>
+                            <input type="number" id="a11_gpa" name="a11_gpa" step="0.01" min="4" max="10" placeholder="p.sh. 8.45" required
+                                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                            <p id="err-a11_gpa" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- Blloku i Pyetjeve të Shtuara (Ngarkesa Ditore: t_s dhe t_l) -->
+                        <div class="md:col-span-2 lg:col-span-3 pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                                <label for="a12_study_hours" class="block text-sm font-semibold text-slate-900 mb-1">
+                                    A12. Mesatarisht, sa orë në ditë i kushtoni studimit (përfshirë ndjekjen e leksioneve dhe mësimin individual)? <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex items-center gap-3 mt-2">
+                                    <span class="text-xs font-mono font-bold text-indigo-800 whitespace-nowrap">Orë studimi në ditë (t<sub>s</sub>):</span>
+                                    <input type="number" id="a12_study_hours" name="a12_study_hours" step="0.5" min="0" max="18" placeholder="p.sh. 5.5" required
+                                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <p id="err-a12_study_hours" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-100">
+                                <label for="a13_free_hours" class="block text-sm font-semibold text-slate-900 mb-1">
+                                    A13. Mesatarisht, sa orë në ditë keni kohë të lirë (për çlodhje, argëtim, rrjete sociale ose aktivitete shoqërore)? <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex items-center gap-3 mt-2">
+                                    <span class="text-xs font-mono font-bold text-teal-800 whitespace-nowrap">Orë të lira në ditë (t<sub>l</sub>):</span>
+                                    <input type="number" id="a13_free_hours" name="a13_free_hours" step="0.5" min="0" max="18" placeholder="p.sh. 3.0" required
+                                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-mono focus:ring-2 focus:ring-teal-500">
+                                </div>
+                                <p id="err-a13_free_hours" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI B: CILËSIA E GJUMIT (PSQI - Buysse et al., 1989) -->
+                <!-- ========================================================= -->
+                <section id="sec-b" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-sm flex items-center justify-center">B</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Seksioni B: Cilësia e gjumit (PSQI — Indeksi i Pittsburgh-ut)</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8 space-y-6">
+                        <!-- Pyetjet 1-4 të PSQI -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                            <div>
+                                <label for="psqi_q1" class="block text-xs font-bold text-slate-800 mb-1.5">
+                                    B1. Ora e zakonshme e shtrirjes në mbrëmje <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="time" id="psqi_q1" name="psqi_q1" value="23:30" required
+                                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                                <p id="err-psqi_q1" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                            </div>
+
+                            <div>
+                                <label for="psqi_q2" class="block text-xs font-bold text-slate-800 mb-1.5">
+                                    B2. Minutat për t'ju zënë gjumi (latenca) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="psqi_q2" name="psqi_q2" min="0" max="300" placeholder="p.sh. 20" required
+                                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                                <p id="err-psqi_q2" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                            </div>
+
+                            <div>
+                                <label for="psqi_q3" class="block text-xs font-bold text-slate-800 mb-1.5">
+                                    B3. Ora e zakonshme e zgjimit në mëngjes <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="time" id="psqi_q3" name="psqi_q3" value="07:30" required
+                                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                                <p id="err-psqi_q3" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                            </div>
+
+                            <div>
+                                <label for="psqi_q4" class="block text-xs font-bold text-slate-800 mb-1.5">
+                                    B4. Orë gjumë për natë <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="psqi_q4" name="psqi_q4" step="0.5" min="1" max="16" placeholder="p.sh. 6.5" required
+                                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+                                <p id="err-psqi_q4" class="hidden mt-1 text-xs text-rose-600 font-medium"></p>
+                            </div>
+                        </div>
+
+                        <!-- Pyetja 5 (a-j) Tabela e Vështirësive të Gjumit -->
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="bg-slate-100 px-4 py-3 border-b border-slate-200">
+                                <p class="text-sm font-bold text-slate-900">B5. Gjatë muajit të fundit, sa shpesh keni pasur vështirësi me gjumin sepse… <span class="text-rose-500">*</span></p>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+                                        <th class="py-3 px-4 font-semibold">Arsyeja e vështirësisë</th>
+                                        <th class="py-3 px-2 text-center font-semibold w-28">Asnjëherë gjatë muajit të fundit (0)</th>
+                                        <th class="py-3 px-2 text-center font-semibold w-28">Më pak se 1 herë në javë (1)</th>
+                                        <th class="py-3 px-2 text-center font-semibold w-28">1–2 herë në javë (2)</th>
+                                        <th class="py-3 px-2 text-center font-semibold w-28">3 ose më shumë herë në javë (3)</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="psqi-q5-tbody" class="divide-y divide-slate-100">
+                                    <!-- Gjenerohet nga JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                <label for="psqi_q5j_text" class="text-xs font-semibold text-slate-700 whitespace-nowrap">Përshkrimi për 5j (nëse keni arsye të tjera):</label>
+                                <input type="text" id="psqi_q5j_text" name="psqi_q5j_text" placeholder="Opsionale: shkruani arsyen tjetër..."
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <p id="err-psqi_q5" class="hidden px-4 py-2 bg-rose-50 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- Pyetjet 6, 7, 8, 9 të PSQI -->
+                        <div id="psqi-q6-9-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <!-- Gjenerohet nga JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI C: STRESI I PERCEPTUAR (PSS-10)                  -->
+                <!-- ========================================================= -->
+                <section id="sec-c" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400/30 text-teal-300 font-mono font-bold text-sm flex items-center justify-center">C</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Seksioni C: Stresi i perceptuar (PSS-10)</h2>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs">
+                                    <th class="py-3 px-4 font-bold">Gjatë muajit të fundit, sa shpesh… <span class="text-rose-500">*</span></th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Kurrë (0)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Pothuajse kurrë (1)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Nganjëherë (2)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Mjaft shpesh (3)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Shumë shpesh (4)</th>
+                                </tr>
+                                </thead>
+                                <tbody id="pss10-tbody" class="divide-y divide-slate-100">
+                                <!-- Gjenerohet nga JS (pa ekspozuar (R) te pjesëmarrësit) -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="err-pss10" class="hidden mt-2 text-xs text-rose-600 font-medium"></p>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI D: ANKTHI (GAD-7)                                -->
+                <!-- ========================================================= -->
+                <section id="sec-d" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-sm flex items-center justify-center">D</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Seksioni D: Ankthi (GAD-7)</h2>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs">
+                                    <th class="py-3 px-4 font-bold">Gjatë 2 javëve të fundit, sa shpesh ju kanë shqetësuar problemet e mëposhtme? <span class="text-rose-500">*</span></th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Aspak (0)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Disa ditë (1)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-32">Më shumë se gjysma e ditëve (2)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Pothuajse çdo ditë (3)</th>
+                                </tr>
+                                </thead>
+                                <tbody id="gad7-tbody" class="divide-y divide-slate-100">
+                                <!-- Gjenerohet nga JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="err-gad7" class="hidden mt-2 text-xs text-rose-600 font-medium"></p>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI E: DEPRESIONI (PHQ-9)                            -->
+                <!-- ========================================================= -->
+                <section id="sec-e" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400/30 text-teal-300 font-mono font-bold text-sm flex items-center justify-center">E</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Seksioni E: Depresioni (PHQ-9)</h2>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8 space-y-5">
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs">
+                                    <th class="py-3 px-4 font-bold">Gjatë 2 javëve të fundit, sa shpesh ju kanë shqetësuar problemet e mëposhtme? <span class="text-rose-500">*</span></th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Aspak (0)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Disa ditë (1)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-32">Më shumë se gjysma e ditëve (2)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-28">Pothuajse çdo ditë (3)</th>
+                                </tr>
+                                </thead>
+                                <tbody id="phq9-tbody" class="divide-y divide-slate-100">
+                                <!-- Gjenerohet nga JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Alarmi/Njoftimi Mbështetës për Pyetjen 9 të PHQ-9 (Protokolli i Etikës) -->
+                        <div id="phq9-safety-alert" class="hidden p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 text-xs sm:text-sm">
+                            <p class="font-bold mb-1">Njoftim mbështetës për mirëqenien tuaj:</p>
+                            <p>
+                                Vëmë re se keni shënuar shqetësime në pyetjen 9. Ju kujtojmë se nuk jeni vetëm: ju inkurajojmë të bisedoni me Shërbimin Psikologjik të Universitetit ose të telefononi falas në Linjën Kombëtare të Ndihmës Psikologjike (<strong>116 111</strong>) ose shërbimin e emergjencës (<strong>127</strong>).
+                            </p>
+                        </div>
+
+                        <!-- Pyetja 10 e PHQ-9 (Dëmtimi funksional) -->
+                        <div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200">
+                            <p class="text-sm font-semibold text-slate-900 mb-3">
+                                10. Nëse keni shënuar ndonjë problem më sipër, sa vështirë jua kanë bërë këto probleme studimet, punët në shtëpi ose marrëdhëniet me të tjerët? <span class="text-rose-500">*</span>
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="phq9_q10" value="0" class="peer sr-only" required>
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-white text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Aspak vështirë (0)</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="phq9_q10" value="1" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-white text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Disi vështirë (1)</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="phq9_q10" value="2" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-white text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Shumë vështirë (2)</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="phq9_q10" value="3" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border border-slate-200 bg-white text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Jashtëzakonisht vështirë (3)</div>
+                                </label>
+                            </div>
+                        </div>
+                        <p id="err-phq9" class="hidden text-xs text-rose-600 font-medium"></p>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI F: OPTIMIZMI (LOT-R) [OPSIONAL]                  -->
+                <!-- ========================================================= -->
+                <section id="sec-f" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono font-bold text-sm flex items-center justify-center">F</span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Seksioni F: Optimizmi (LOT-R)</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs">
+                                    <th class="py-3 px-4 font-bold">Shënoni sa jeni dakord me secilin pohim (sipas asaj që ndjeni vetë): <span class="text-slate-400 font-normal">(Opsional)</span></th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Aspak dakord (0)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Jo dakord (1)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Neutral (2)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Dakord (3)</th>
+                                    <th class="py-3 px-2 text-center font-semibold w-24">Plotësisht dakord (4)</th>
+                                </tr>
+                                </thead>
+                                <tbody id="lotr-tbody" class="divide-y divide-slate-100">
+                                <!-- Gjenerohet nga JS (pa ekspozuar (M) dhe (R) te pjesëmarrësit) -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="err-lotr" class="hidden mt-2 text-xs text-rose-600 font-medium"></p>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SEKSIONI G: PYETJE EKSPLORUESE TË SJELLJES                -->
+                <!-- ========================================================= -->
+                <section id="sec-g" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="section-header bg-slate-900 px-6 py-4 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400/30 text-teal-300 font-mono font-bold text-sm flex items-center justify-center">G</span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Seksioni G: Pyetje eksploruese (zakonet e sjelljes dhe gjendja e lodhjes)</h2>
+                            <p class="text-xs text-slate-400">Variabla përshkruese dhe eksploruese të raportuara veçmas nga shkallët e standardizuara (Opsionale)</p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8 space-y-6">
+                        <!-- G1. Ekrani para gjumit -->
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G1. Mesatarisht, sa minuta keni kaluar para ekraneve (telefon, laptop, TV) gjatë orës së fundit para gjumit? <span class="text-slate-400 font-normal">(Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                <label class="cursor-pointer"><input type="radio" name="g1_screen" value="0" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">0 min (0)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g1_screen" value="1" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">1–15 min (1)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g1_screen" value="2" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">16–30 min (2)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g1_screen" value="3" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">31–45 min (3)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g1_screen" value="4" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">46–60 min (4)</div></label>
+                            </div>
+                            <p id="err-g1_screen" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- G2. Kafeina -->
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G2. Sa pije me kafeinë (kafe, pije energjike, çaj i zi ose jeshil, kola) keni konsumuar zakonisht në ditë? <span class="text-slate-400 font-normal">(Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                <label class="cursor-pointer"><input type="radio" name="g2_caffeine" value="0" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Asnjë (0)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g2_caffeine" value="1" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">1 në ditë (1)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g2_caffeine" value="2" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">2 në ditë (2)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g2_caffeine" value="3" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">3 në ditë (3)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g2_caffeine" value="4" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">4+ në ditë (4)</div></label>
+                            </div>
+                            <p id="err-g2_caffeine" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- G3. Përqendrimi -->
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G3. Si e vlerësoni nivelin tuaj të përqendrimit gjatë leksioneve kohët e fundit? <span class="text-slate-400 font-normal">(Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                <label class="cursor-pointer"><input type="radio" name="g3_concentration" value="1" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">Shumë i ulët (1)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g3_concentration" value="2" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">I ulët (2)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g3_concentration" value="3" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">Mesatar (3)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g3_concentration" value="4" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">I lartë (4)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g3_concentration" value="5" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">Shumë i lartë (5)</div></label>
+                            </div>
+                            <p id="err-g3_concentration" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- G4. Sezoni i provimeve -->
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G4. A ndodheni aktualisht në sezon provimesh ose para një afati të rëndësishëm akademik (brenda 2 javëve)? <span class="text-slate-400 font-normal">(Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-2 gap-3 max-w-md">
+                                <label class="cursor-pointer"><input type="radio" name="g4_exam_season" value="1" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Po (1)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g4_exam_season" value="0" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">Jo (0)</div></label>
+                            </div>
+                            <p id="err-g4_exam_season" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- G5 (Pyetja 7 e shtuar). Aktiviteti fizik -->
+                        <div class="pt-4 border-t border-slate-200">
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G5. Sa ditë në javë kryeni aktivitet fizik ose sportiv të moderuar/intensiv (të paktën 30 minuta)? <span class="text-slate-400 font-normal">(Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <label class="cursor-pointer"><input type="radio" name="g5_physical_activity" value="0" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">Asnjë ditë (0)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g5_physical_activity" value="1" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">1–2 ditë (1)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g5_physical_activity" value="2" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">3–4 ditë (2)</div></label>
+                                <label class="cursor-pointer"><input type="radio" name="g5_physical_activity" value="3" class="peer sr-only"><div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs font-semibold peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 hover:bg-slate-100 transition">5 ose më shumë ditë (3)</div></label>
+                            </div>
+                            <p id="err-g5_physical_activity" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+
+                        <!-- G6 (Pyetja 8 e shtuar). Gjendja mendore dhe lodhja (E1, E2, E3) -->
+                        <div class="pt-4 border-t border-slate-200">
+                            <p class="text-sm font-semibold text-slate-900 mb-2.5">
+                                G6. Si do ta vlerësonit gjendjen tuaj mendore dhe nivelin e lodhjes javën e kaluar, krahasuar me javën aktuale? <span class="text-slate-500 font-normal">(Zgjidhni gjendjen që ju përshkruante më mirë javën e kaluar • Opsionale)</span>
+                            </p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="g6_mental_state" value="E1" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition h-full">
+                                        <div class="font-mono font-bold text-xs mb-1 opacity-80">Gjendja E₁</div>
+                                        <div class="text-xs sm:text-sm font-semibold">Gjendje ekuilibri dhe e çlodhur</div>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="g6_mental_state" value="E2" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition h-full">
+                                        <div class="font-mono font-bold text-xs mb-1 opacity-80">Gjendja E₂</div>
+                                        <div class="text-xs sm:text-sm font-semibold">Gjendje stresi dhe lodhjeje të mesme</div>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="g6_mental_state" value="E3" class="peer sr-only">
+                                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition h-full">
+                                        <div class="font-mono font-bold text-xs mb-1 opacity-80">Gjendja E₃</div>
+                                        <div class="text-xs sm:text-sm font-semibold">Gjendje lodhjeje kronike ose mbingarkese të rëndë</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <p id="err-g6_mental_state" class="hidden mt-1.5 text-xs text-rose-600 font-medium"></p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Butonat e Dërgimit të Formularit -->
+                <div class="no-print flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <button type="button" onclick="resetSurveyForm()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                        Pastro Formularin
+                    </button>
+                    <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                        <button type="button" onclick="openPsychometricModal()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition">
+                            Shiko Pikët Paraprake
+                        </button>
+                        <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Dërgo Përgjigjet Anonime
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAMJA 2: BAZA E TË DHËNAVE & EKSPORTI CSV                 -->
+    <!-- ========================================================= -->
+    <div id="view-data" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Baza e të Dhënave të Standardizuara & Eksporti CSV</h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Eksporton të gjitha variablat e papërpunuara (A1–G6) së bashku me pikët e llogaritura psikometrike (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PSQI_C1..C7</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PSQI_Total</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PSS10_Total</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PSS4_Total</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">GAD7_Total</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PHQ9_Total</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">PHQ8_NoSleep</code>, <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">LOTR_Total</code>).
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <button type="button" onclick="addSampleRecordsToDataset()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+                        + Shto 3 Rekorde Shembull
+                    </button>
+                    <button type="button" onclick="exportFullCSV()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-md transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        Shkarko CSV (Të gjitha të dhënat)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistikat përmbledhëse -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6 pt-6 border-t border-slate-100">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">Mostra (N)</span>
+                    <span id="stat-n" class="text-2xl font-extrabold font-mono text-slate-900 mt-1 block">0</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">PSQI Mesatar (0–21)</span>
+                    <span id="stat-psqi" class="text-2xl font-extrabold font-mono text-indigo-600 mt-1 block">—</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">PSS-10 Mesatar (0–40)</span>
+                    <span id="stat-pss10" class="text-2xl font-extrabold font-mono text-amber-600 mt-1 block">—</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">GAD-7 Mesatar (0–21)</span>
+                    <span id="stat-gad7" class="text-2xl font-extrabold font-mono text-rose-600 mt-1 block">—</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">PHQ-9 Mesatar (0–27)</span>
+                    <span id="stat-phq9" class="text-2xl font-extrabold font-mono text-teal-600 mt-1 block">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabela e Rekordeve -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <span class="text-sm font-bold">Parapamja e Rekordeve të Regjistruara</span>
+                <button id="btn-clear-dataset" type="button" onclick="confirmClearDataset()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-200 bg-rose-950/70 hover:bg-rose-900 border border-rose-800/60 transition">
+                    Fshi të gjitha
+                </button>
+            </div>
+
+            <div id="dataset-empty" class="p-12 text-center">
+                <p class="text-sm text-slate-500 mb-4">Ende nuk ka rekorde të regjistruara në memorien lokale.</p>
+                <div class="flex justify-center gap-3">
+                    <button type="button" onclick="switchTab('survey')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">Plotëso Pyetësorin</button>
+                    <button type="button" onclick="addSampleRecordsToDataset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Shto 3 Rekorde Shembull</button>
+                </div>
+            </div>
+
+            <div id="dataset-table-wrap" class="hidden overflow-x-auto">
+                <table class="w-full text-left border-collapse whitespace-nowrap text-xs font-mono">
+                    <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200 text-[11px] text-slate-600 uppercase">
+                        <th class="py-3 px-4">ID_Anonime</th>
+                        <th class="py-3 px-4">Fusha / Viti</th>
+                        <th class="py-3 px-4">t_s / t_l</th>
+                        <th class="py-3 px-4">PSQI (0-21)</th>
+                        <th class="py-3 px-4">PSS-10 / PSS-4</th>
+                        <th class="py-3 px-4">GAD-7</th>
+                        <th class="py-3 px-4">PHQ-9 (PHQ-8)</th>
+                        <th class="py-3 px-4">LOT-R</th>
+                        <th class="py-3 px-4">Gjendja</th>
+                        <th class="py-3 px-4 text-right">Veprim</th>
+                    </tr>
+                    </thead>
+                    <tbody id="dataset-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <p>© Departamenti i Informatikës — Instrumenti i Standardizuar (PSQI, PSS-10, GAD-7, PHQ-9, LOT-R).</p>
+        <p class="font-mono">Skedari CSV: pyetesori_standardizuar_te_dhenat.csv</p>
+    </div>
+</footer>
+
+<!-- ========================================================================= -->
+<!-- LOGJIKA JAVASCRIPT: RENDERIMI, LLOGARITJET PSIKOMETRIKE & EKSPORTI CSV     -->
+<!-- ========================================================================= -->
+<script>
+    // =========================================================================
+    // QENDRA E EDITIMIT TË TEKSTEVE & FJALIVE (EDITO KËTU LEHTËSISHT)
+    // =========================================================================
+    const SURVEY_TEXTS = {
+        toasts: {
+            missingRequired: 'Plotësoni fushat e detyrueshme të shënuara me të kuqe.',
+            savedSuccess: (id) => `Përgjigjet u ruajtën me sukses! ID: ${id}`,
+            demoFilled: 'Formulari u plotësua me vlera shembull (100%) për shqyrtim nga komisioni.',
+            formCleared: 'Formulari u pastrua.',
+            storageError: 'Nuk u arrit ruajtja në memorien e shfletuesit.',
+            recordDeleted: (id) => `Rekordi ${id} u fshi.`,
+            allCleared: 'Të gjitha rekordet u fshinë.',
+            samplesAdded: 'U shtuan 3 rekorde shembull në bazën e të dhënave.',
+            emptyExport: 'Nuk ka rekorde për të eksportuar. Plotësoni pyetësorin ose shtoni rekorde shembull.',
+            exportSuccess: (count) => `Skedari CSV me ${count} rekorde u shkarkua me sukses!`
+        },
+        validation: {
+            consent: 'Duhet të konfirmoni moshën 18+ dhe pëlqimin vullnetar për të vazhduar.',
+            age: 'Shkruani moshën e saktë (18–65 vjeç).',
+            gpa: 'Nota mesatare duhet të jetë midis 4.00 dhe 10.00.',
+            studyHours: 'Shkruani orët e studimit (0–18).',
+            freeHours: 'Shkruani orët e kohës së lirë (0–18).',
+            bedtime: 'Zgjidhni orën e shtrirjes.',
+            latency: 'Shkruani minutat (0–300).',
+            waketime: 'Zgjidhni orën e zgjimit.',
+            sleepHours: 'Shkruani orët e gjumit të vërtetë (1–16).',
+            psqiMatrix: 'Ju lutemi plotësoni të gjitha rreshtat e pyetjeve B5 (a–j) dhe B6–B9.',
+            pss10: 'Plotësoni të 10 pyetjet e shkallës PSS-10.',
+            gad7: 'Plotësoni të 7 pyetjet e shkallës GAD-7.',
+            phq9: 'Plotësoni të gjitha pyetjet 1–10 të shkallës PHQ-9.'
+        },
+        labels: {
+            goodSleep: 'Gjumë i mirë',
+            poorSleep: 'Gjumë i dobët',
+            unfilled: 'E paplotësuar',
+            lotrDisabled: 'Çaktivizuar'
+        }
+    };
+
+    const STORAGE_KEY = 'di_standardized_survey_conf_v2';
+    let dataset = [];
+    let modalConfirmAction = null;
+
+    // Përmbajtja e Pyetjeve të Standardizuara
+    const PSQI_Q5_ITEMS = [
+        { key: 'a', text: 'a. Nuk ju ze gjumi brenda 30 minutave' },
+        { key: 'b', text: 'b. Zgjoheni në mes të natës ose herët në mëngjes' },
+        { key: 'c', text: 'c. Duhet të ngriheni për të shkuar në tualet' },
+        { key: 'd', text: 'd. Nuk merrni frymë lirshëm' },
+        { key: 'e', text: 'e. Kolliteni ose gërhisni me zë të lartë' },
+        { key: 'f', text: 'f. Ndjeni shumë ftohtë' },
+        { key: 'g', text: 'g. Ndjeni shumë nxehtë' },
+        { key: 'h', text: 'h. Shihni ëndrra të këqija' },
+        { key: 'i', text: 'i. Keni dhimbje' },
+        { key: 'j', text: 'j. Arsye të tjera (shënoni frekuencën dhe përshkruani më poshtë)' }
+    ];
+
+    const PSQI_Q6_9_ITEMS = [
+        {
+            name: 'psqi_q6',
+            title: 'B6. Gjatë muajit të fundit, si do ta vlerësonit në përgjithësi cilësinë e gjumit tuaj?',
+            options: ['Shumë e mirë (0)', 'Mjaft e mirë (1)', 'Mjaft e keqe (2)', 'Shumë e keqe (3)']
+        },
+        {
+            name: 'psqi_q7',
+            title: 'B7. Gjatë muajit të fundit, sa shpesh keni marrë ilaçe (me recetë ose pa recetë) për t’ju ndihmuar të flini?',
+            options: ['Asnjëherë (0)', 'Më pak se 1 herë në javë (1)', '1–2 herë në javë (2)', '3+ herë në javë (3)']
+        },
+        {
+            name: 'psqi_q8',
+            title: 'B8. Gjatë muajit të fundit, sa shpesh keni pasur vështirësi të qëndronit zgjuar gjatë drejtimit të mjetit, ngrënies ose aktiviteteve shoqërore?',
+            options: ['Asnjëherë (0)', 'Më pak se 1 herë në javë (1)', '1–2 herë në javë (2)', '3+ herë në javë (3)']
+        },
+        {
+            name: 'psqi_q9',
+            title: 'B9. Gjatë muajit të fundit, sa problem ka qenë për ju të ruani entuziazmin e duhur për të kryer punët?',
+            options: ['Aspak problem (0)', 'Shumë pak problem (1)', 'Disi problem (2)', 'Problem i madh (3)']
+        }
+    ];
+
+    const PSS10_ITEMS = [
+        '1. Jeni mërzitur për diçka që ndodhi papritur?',
+        '2. Keni ndier se nuk ishit në gjendje të kontrollonit gjërat e rëndësishme në jetën tuaj?',
+        '3. Jeni ndier nervoz/e dhe i/e stresuar?',
+        '4. Jeni ndier i/e sigurt në aftësinë tuaj për të përballuar problemet personale?', // (R)
+        '5. Keni ndier se gjërat po shkonin ashtu siç donit ju?', // (R)
+        '6. Keni ndier se nuk mund të përballonit gjithçka që duhej të bënit?',
+        '7. Keni qenë në gjendje të kontrollonit acarimet në jetën tuaj?', // (R)
+        '8. Keni ndier se i kishit gjërat nën kontroll?', // (R)
+        '9. Jeni zemëruar për gjëra që ishin jashtë kontrollit tuaj?',
+        '10. Keni ndier se vështirësitë ishin grumbulluar aq shumë sa nuk mund t’i kapërcenit?'
+    ];
+
+    const GAD7_ITEMS = [
+        '1. Të ndiheni nervoz/e, në ankth ose në tension',
+        '2. Të mos jeni në gjendje të ndaloni ose të kontrolloni shqetësimin',
+        '3. Të shqetësoheni tepër për gjëra të ndryshme',
+        '4. Vështirësi për t’u çlodhur',
+        '5. Të jeni aq i/e shqetësuar sa t’ju vijë vështirë të rrini ulur',
+        '6. Të mërziteni ose të acaroheni lehtë',
+        '7. Të keni frikë sikur mund të ndodhë diçka e tmerrshme'
+    ];
+
+    const PHQ9_ITEMS = [
+        '1. Pak interes ose kënaqësi në të bërë gjërat',
+        '2. Të ndiheni i/e mërzitur, i/e dëshpëruar ose pa shpresë',
+        '3. Vështirësi për të fjetur ose gjumë i tepërt',
+        '4. Të ndiheni i/e lodhur ose me pak energji',
+        '5. Oreks i dobët ose të ngrënit tepër',
+        '6. Të ndiheni keq për veten, se jeni dështak/e ose se keni zhgënjyer veten apo familjen',
+        '7. Vështirësi për t’u përqendruar, p.sh. kur lexoni ose shikoni televizor',
+        '8. Të lëvizni ose të flisni aq ngadalë sa ta vërejnë të tjerët; ose e kundërta, të jeni aq i/e shqetësuar sa të lëvizni shumë më tepër se zakonisht',
+        '9. Mendime se do të ishte më mirë të ishit i/e vdekur, ose të lëndonit veten në ndonjë mënyrë'
+    ];
+
+    const LOTR_ITEMS = [
+        '1. Në kohë të pasigurta, zakonisht pres më të mirën.',
+        '2. Më vjen lehtë të çlodhem.', // (M)
+        '3. Jam gjithmonë optimist/e për të ardhmen time.',
+        '4. Kënaqem shumë me shokët e mi.', // (M)
+        '5. Është e rëndësishme për mua të jem i/e zënë me diçka.', // (M)
+        '6. Rrallë pres që gjërat të shkojnë siç dua unë.', // (R)
+        '7. Nuk mërzitem shumë lehtë.', // (M)
+        '8. Rrallë mbështetem te shpresa se do të më ndodhin gjëra të mira.', // (R)
+        '9. Në përgjithësi, pres që të më ndodhin më shumë gjëra të mira se të këqija.'
+    ];
+
+    // =========================================================================
+    // INICIALIZIMI
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        renderMatrixTables();
+        loadDataset();
+        updateDatasetUI();
+
+        // Zhbllokimi i formularit pas pëlqimit të informuar
+        const consentCb = document.getElementById('consent_checkbox');
+        consentCb.addEventListener('change', () => {
+            toggleConsentState(consentCb.checked);
+            updateProgressBar();
+        });
+
+        // Dëgjues për progresin dhe alarmin e sigurisë PHQ-9 Q9
+        const form = document.getElementById('standardized-form');
+        form.addEventListener('change', (e) => {
+            updateProgressBar();
+            if (e.target && e.target.name === 'phq9_9') {
+                const val = parseInt(e.target.value, 10);
+                const alertBox = document.getElementById('phq9-safety-alert');
+                if (val > 0) alertBox.classList.remove('hidden');
+                else alertBox.classList.add('hidden');
+            }
+        });
+        form.addEventListener('input', updateProgressBar);
+        form.addEventListener('submit', handleStandardizedSubmit);
+
+        // Modali i konfirmimit
+        document.getElementById('modal-cancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            if (typeof modalConfirmAction === 'function') modalConfirmAction();
+            closeConfirmModal();
+        });
+    });
+
+    function toggleConsentState(isConsented) {
+        const body = document.getElementById('questionnaire-body');
+        if (isConsented) {
+            body.classList.remove('opacity-50', 'pointer-events-none');
+            document.getElementById('err-consent_checkbox').classList.add('hidden');
+        } else {
+            body.classList.add('opacity-50', 'pointer-events-none');
+        }
+    }
+
+    function toggleSectionF() {
+        const enabled = document.getElementById('toggle-lotr').checked;
+        const secF = document.getElementById('sec-f');
+        const navF = document.getElementById('nav-link-f');
+        if (enabled) {
+            secF.classList.remove('hidden');
+            navF.classList.remove('hidden');
+        } else {
+            secF.classList.add('hidden');
+            navF.classList.add('hidden');
+        }
+        updateProgressBar();
+    }
+
+    // Renderimi i tabelave të Pyetjeve
+    function renderMatrixTables() {
+        // PSQI Q5
+        document.getElementById('psqi-q5-tbody').innerHTML = PSQI_Q5_ITEMS.map(item => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 font-medium text-slate-800">${item.text}</td>
+                    ${[0, 1, 2, 3].map(v => `
+                        <td class="py-2.5 px-2 text-center">
+                            <input type="radio" name="psqi_q5${item.key}" value="${v}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+
+        // PSQI Q6-Q9
+        document.getElementById('psqi-q6-9-container').innerHTML = PSQI_Q6_9_ITEMS.map(q => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <p class="text-xs sm:text-sm font-semibold text-slate-900 mb-3">${q.title} <span class="text-rose-500">*</span></p>
+                    <div class="grid grid-cols-2 gap-2">
+                        ${q.options.map((opt, idx) => `
+                            <label class="cursor-pointer">
+                                <input type="radio" name="${q.name}" value="${idx}" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border border-slate-200 bg-white text-center text-xs font-medium peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 hover:bg-slate-100 transition">
+                                    ${opt}
+                                </div>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+        // PSS-10
+        document.getElementById('pss10-tbody').innerHTML = PSS10_ITEMS.map((text, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-medium text-slate-800">${text}</td>
+                    ${[0, 1, 2, 3, 4].map(v => `
+                        <td class="py-3 px-2 text-center">
+                            <input type="radio" name="pss10_${idx + 1}" value="${v}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+
+        // GAD-7
+        document.getElementById('gad7-tbody').innerHTML = GAD7_ITEMS.map((text, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-medium text-slate-800">${text}</td>
+                    ${[0, 1, 2, 3].map(v => `
+                        <td class="py-3 px-2 text-center">
+                            <input type="radio" name="gad7_${idx + 1}" value="${v}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+
+        // PHQ-9
+        document.getElementById('phq9-tbody').innerHTML = PHQ9_ITEMS.map((text, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-medium text-slate-800">${text}</td>
+                    ${[0, 1, 2, 3].map(v => `
+                        <td class="py-3 px-2 text-center">
+                            <input type="radio" name="phq9_${idx + 1}" value="${v}" class="w-4 h-4 text-teal-600 focus:ring-teal-500 cursor-pointer">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+
+        // LOT-R
+        document.getElementById('lotr-tbody').innerHTML = LOTR_ITEMS.map((text, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-medium text-slate-800">${text}</td>
+                    ${[0, 1, 2, 3, 4].map(v => `
+                        <td class="py-3 px-2 text-center">
+                            <input type="radio" name="lotr_${idx + 1}" value="${v}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+    }
+
+    // =========================================================================
+    // PROGRESI I PLOTËSIMIT
+    // =========================================================================
+    function updateProgressBar() {
+        const form = document.getElementById('standardized-form');
+        const includeLotr = document.getElementById('toggle-lotr').checked;
+        let totalFields = 14 + 14 + 10 + 7 + 10 + 6; // Consent(1)+A(13) + PSQI(14) + PSS(10) + GAD(7) + PHQ(10) + G(6)
+        if (includeLotr) totalFields += 10;
+
+        let completed = 0;
+        if (document.getElementById('consent_checkbox').checked) completed++;
+
+        // Inputet numerike/tekstuale të detyrueshme
+        const inputs = ['a1_age', 'a2_gender', 'a3_level', 'a4_year', 'a5_field', 'a6_residence_study', 'a7_origin', 'a8_only_child', 'a9_marital', 'a10_work', 'a11_gpa', 'a12_study_hours', 'a13_free_hours', 'psqi_q1', 'psqi_q2', 'psqi_q3', 'psqi_q4'];
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value !== '') completed++;
+        });
+
+        // Grupet radio
+        const radioNames = new Set();
+        form.querySelectorAll('input[type="radio"]:checked').forEach(r => {
+            if (!includeLotr && r.name.startsWith('lotr_')) return;
+            radioNames.add(r.name);
+        });
+        completed += radioNames.size;
+
+        const pct = Math.min(100, Math.round((completed / totalFields) * 100));
+        const bar = document.getElementById('progress-bar');
+        const text = document.getElementById('progress-text');
+        if (bar) bar.style.width = `${pct}%`;
+        if (text) text.textContent = `${pct}%`;
+    }
+
+    // =========================================================================
+    // LLOGARITJET PSIKOMETRIKE (PSQI, PSS-10/4, GAD-7, PHQ-9/8, LOT-R)
+    // =========================================================================
+    function calculatePsychometrics() {
+        const getNum = (id) => {
+            const v = document.getElementById(id)?.value;
+            return (v !== '' && v !== undefined && !isNaN(parseFloat(v))) ? parseFloat(v) : null;
+        };
+        const getRadio = (name) => {
+            const el = document.querySelector(`input[name="${name}"]:checked`);
+            return el ? parseInt(el.value, 10) : null;
+        };
+        const getTimeMins = (id) => {
+            const val = document.getElementById(id)?.value;
+            if (!val) return null;
+            const [h, m] = val.split(':').map(Number);
+            return h * 60 + m;
+        };
+
+        // 1. PSQI (7 Komponentë)
+        const q1Mins = getTimeMins('psqi_q1');
+        const q2Lat = getNum('psqi_q2');
+        const q3Mins = getTimeMins('psqi_q3');
+        const q4Sleep = getNum('psqi_q4');
+        const q5a = getRadio('psqi_q5a');
+        const q5Others = ['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(k => getRadio(`psqi_q5${k}`));
+        const q6 = getRadio('psqi_q6');
+        const q7 = getRadio('psqi_q7');
+        const q8 = getRadio('psqi_q8');
+        const q9 = getRadio('psqi_q9');
+
+        const c1 = q6;
+
+        let c2 = null;
+        if (q2Lat !== null && q5a !== null) {
+            const latScore = q2Lat <= 15 ? 0 : (q2Lat <= 30 ? 1 : (q2Lat <= 60 ? 2 : 3));
+            const sumC2 = latScore + q5a;
+            c2 = sumC2 === 0 ? 0 : (sumC2 <= 2 ? 1 : (sumC2 <= 4 ? 2 : 3));
+        }
+
+        let c3 = null;
+        if (q4Sleep !== null) {
+            c3 = q4Sleep > 7 ? 0 : (q4Sleep >= 6 ? 1 : (q4Sleep >= 5 ? 2 : 3));
+        }
+
+        let c4 = null;
+        let efficiencyPct = null;
+        let hoursInBed = null;
+        if (q1Mins !== null && q3Mins !== null && q4Sleep !== null) {
+            let diffMins = q3Mins - q1Mins;
+            if (diffMins <= 0) diffMins += 24 * 60;
+            hoursInBed = Number((diffMins / 60).toFixed(2));
+            efficiencyPct = hoursInBed > 0 ? Math.min(100, Number(((q4Sleep / hoursInBed) * 100).toFixed(1))) : 0;
+            c4 = efficiencyPct >= 85 ? 0 : (efficiencyPct >= 75 ? 1 : (efficiencyPct >= 65 ? 2 : 3));
+        }
+
+        let c5 = null;
+        if (q5Others.every(v => v !== null)) {
+            const sumC5 = q5Others.reduce((a, b) => a + b, 0);
+            c5 = sumC5 === 0 ? 0 : (sumC5 <= 9 ? 1 : (sumC5 <= 18 ? 2 : 3));
+        }
+
+        const c6 = q7;
+
+        let c7 = null;
+        if (q8 !== null && q9 !== null) {
+            const sumC7 = q8 + q9;
+            c7 = sumC7 === 0 ? 0 : (sumC7 <= 2 ? 1 : (sumC7 <= 4 ? 2 : 3));
+        }
+
+        const psqiComps = [c1, c2, c3, c4, c5, c6, c7];
+        const psqiTotal = psqiComps.every(v => v !== null) ? psqiComps.reduce((a, b) => a + b, 0) : null;
+
+        // 2. PSS-10 dhe PSS-4 (Reverse: 4, 5, 7, 8)
+        const pssRaw = [];
+        for (let i = 1; i <= 10; i++) pssRaw.push(getRadio(`pss10_${i}`));
+        let pss10Total = null;
+        let pss4Total = null;
+        if (pssRaw.every(v => v !== null)) {
+            const revIdx = [3, 4, 6, 7];
+            const scored = pssRaw.map((v, idx) => revIdx.includes(idx) ? (4 - v) : v);
+            pss10Total = scored.reduce((a, b) => a + b, 0);
+            pss4Total = scored[1] + scored[3] + scored[4] + scored[9];
+        }
+
+        // 3. GAD-7
+        const gadRaw = [];
+        for (let i = 1; i <= 7; i++) gadRaw.push(getRadio(`gad7_${i}`));
+        const gad7Total = gadRaw.every(v => v !== null) ? gadRaw.reduce((a, b) => a + b, 0) : null;
+
+        // 4. PHQ-9 dhe PHQ-8 (pa pyetjen 3 për analiza rrjeti)
+        const phqRaw = [];
+        for (let i = 1; i <= 9; i++) phqRaw.push(getRadio(`phq9_${i}`));
+        const phq9Total = phqRaw.every(v => v !== null) ? phqRaw.reduce((a, b) => a + b, 0) : null;
+        const phq8NoSleep = phqRaw.every(v => v !== null) ? (phq9Total - phqRaw[2]) : null;
+        const phq9Func = getRadio('phq9_q10');
+
+        // 5. LOT-R (Opsional: 1, 4, 10 + reverse 3, 7, 9)
+        const includeLotr = document.getElementById('toggle-lotr').checked;
+        const lotrRaw = [];
+        for (let i = 1; i <= 10; i++) lotrRaw.push(getRadio(`lotr_${i}`));
+        let lotrTotal = null;
+        if (includeLotr && lotrRaw.every(v => v !== null)) {
+            const pos = lotrRaw[0] + lotrRaw[3] + lotrRaw[9];
+            const rev = (4 - lotrRaw[2]) + (4 - lotrRaw[6]) + (4 - lotrRaw[8]);
+            lotrTotal = pos + rev;
+        }
+
+        return {
+            psqi: { c1, c2, c3, c4, c5, c6, c7, total: psqiTotal, efficiencyPct, hoursInBed },
+            pss: { total10: pss10Total, total4: pss4Total, raw: pssRaw },
+            gad7: { total: gad7Total, raw: gadRaw },
+            phq9: { total: phq9Total, phq8: phq8NoSleep, func: phq9Func, raw: phqRaw },
+            lotr: { enabled: includeLotr, total: lotrTotal, raw: lotrRaw }
+        };
+    }
+
+    // =========================================================================
+    // VALIDIMI & DËRGIMI I FORMULARIT
+    // =========================================================================
+    function clearErrors() {
+        document.querySelectorAll('[id^="err-"]').forEach(el => {
+            el.classList.add('hidden');
+            el.textContent = '';
+        });
+    }
+
+    function setError(id, msg) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+    }
+
+    function handleStandardizedSubmit(e) {
+        e.preventDefault();
+        clearErrors();
+        let firstInvalid = null;
+
+        const flagError = (errId, msg, focusEl) => {
+            setError(errId, msg);
+            if (!firstInvalid && focusEl) firstInvalid = focusEl;
+        };
+
+        // 1. Pëlqimi i informuar
+        const consentCb = document.getElementById('consent_checkbox');
+        if (!consentCb.checked) {
+            flagError('err-consent_checkbox', 'Duhet të konfirmoni moshën 18+ dhe pëlqimin vullnetar për të vazhduar.', consentCb);
+        }
+
+        // 2. Seksioni A
+        const age = parseInt(document.getElementById('a1_age').value, 10);
+        if (isNaN(age) || age < 18 || age > 65) flagError('err-a1_age', 'Shkruani moshën e saktë (18–65 vjeç).', document.getElementById('a1_age'));
+
+        const requiredSelects = [
+            ['a2_gender', 'Zgjidhni gjininë.'],
+            ['a3_level', 'Zgjidhni nivelin e studimeve.'],
+            ['a4_year', 'Zgjidhni vitin e studimeve.'],
+            ['a5_field', 'Zgjidhni fushën e studimit.'],
+            ['a6_residence_study', 'Zgjidhni vendbanimin gjatë studimeve.'],
+            ['a7_origin', 'Zgjidhni vendbanimin e origjinës.'],
+            ['a8_only_child', 'Përgjigjuni nëse jeni fëmijë i vetëm.'],
+            ['a9_marital', 'Zgjidhni gjendjen civile.'],
+            ['a10_work', 'Zgjidhni statusin e punësimit.']
+        ];
+        requiredSelects.forEach(([id, msg]) => {
+            const el = document.getElementById(id);
+            if (!el.value) flagError(`err-${id}`, msg, el);
+        });
+
+        const gpa = parseFloat(document.getElementById('a11_gpa').value);
+        if (isNaN(gpa) || gpa < 4 || gpa > 10) flagError('err-a11_gpa', 'Nota mesatare duhet të jetë midis 4.00 dhe 10.00.', document.getElementById('a11_gpa'));
+
+        const ts = parseFloat(document.getElementById('a12_study_hours').value);
+        if (isNaN(ts) || ts < 0 || ts > 18) flagError('err-a12_study_hours', 'Shkruani orët e studimit (0–18).', document.getElementById('a12_study_hours'));
+
+        const tl = parseFloat(document.getElementById('a13_free_hours').value);
+        if (isNaN(tl) || tl < 0 || tl > 18) flagError('err-a13_free_hours', 'Shkruani orët e kohës së lirë (0–18).', document.getElementById('a13_free_hours'));
+
+        // 3. Seksioni B (PSQI)
+        if (!document.getElementById('psqi_q1').value) flagError('err-psqi_q1', 'Zgjidhni orën e shtrirjes.', document.getElementById('psqi_q1'));
+        const q2 = parseInt(document.getElementById('psqi_q2').value, 10);
+        if (isNaN(q2) || q2 < 0 || q2 > 300) flagError('err-psqi_q2', 'Shkruani minutat (0–300).', document.getElementById('psqi_q2'));
+        if (!document.getElementById('psqi_q3').value) flagError('err-psqi_q3', 'Zgjidhni orën e zgjimit.', document.getElementById('psqi_q3'));
+        const q4 = parseFloat(document.getElementById('psqi_q4').value);
+        if (isNaN(q4) || q4 < 1 || q4 > 16) flagError('err-psqi_q4', 'Shkruani orët e gjumit të vërtetë (1–16).', document.getElementById('psqi_q4'));
+
+        const missingQ5 = PSQI_Q5_ITEMS.some(item => !document.querySelector(`input[name="psqi_q5${item.key}"]:checked`));
+        const missingQ6_9 = ['psqi_q6', 'psqi_q7', 'psqi_q8', 'psqi_q9'].some(n => !document.querySelector(`input[name="${n}"]:checked`));
+        if (missingQ5 || missingQ6_9) {
+            flagError('err-psqi_q5', SURVEY_TEXTS.validation.psqiMatrix, document.getElementById('sec-b'));
+        }
+
+        // 4. Seksionet C, D, E (F dhe G janë opsionale / jo required)
+        for (let i = 1; i <= 10; i++) {
+            if (!document.querySelector(`input[name="pss10_${i}"]:checked`)) {
+                flagError('err-pss10', SURVEY_TEXTS.validation.pss10, document.getElementById('sec-c'));
+                break;
+            }
+        }
+        for (let i = 1; i <= 7; i++) {
+            if (!document.querySelector(`input[name="gad7_${i}"]:checked`)) {
+                flagError('err-gad7', SURVEY_TEXTS.validation.gad7, document.getElementById('sec-d'));
+                break;
+            }
+        }
+        let missingPhq = false;
+        for (let i = 1; i <= 9; i++) {
+            if (!document.querySelector(`input[name="phq9_${i}"]:checked`)) missingPhq = true;
+        }
+        if (!document.querySelector('input[name="phq9_q10"]:checked')) missingPhq = true;
+        if (missingPhq) flagError('err-phq9', SURVEY_TEXTS.validation.phq9, document.getElementById('sec-e'));
+
+        if (firstInvalid) {
+            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast(SURVEY_TEXTS.toasts.missingRequired, 'error');
+            return;
+        }
+
+        const psych = calculatePsychometrics();
+        const getR = (n) => parseInt(document.querySelector(`input[name="${n}"]:checked`).value, 10);
+        const getOptionalR = (n) => {
+            const el = document.querySelector(`input[name="${n}"]:checked`);
+            return el ? parseInt(el.value, 10) : '';
+        };
+        const getOptionalStr = (n) => {
+            const el = document.querySelector(`input[name="${n}"]:checked`);
+            return el ? el.value : '';
+        };
+
+        const record = {
+            id: 'INF-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
+            timestamp: new Date().toISOString(),
+            consent: 1,
+            a1_age: age,
+            a2_gender: document.getElementById('a2_gender').value,
+            a3_level: document.getElementById('a3_level').value,
+            a4_year: document.getElementById('a4_year').value,
+            a5_field: document.getElementById('a5_field').value,
+            a6_residence_study: document.getElementById('a6_residence_study').value,
+            a7_origin: document.getElementById('a7_origin').value,
+            a8_only_child: document.getElementById('a8_only_child').value,
+            a9_marital: document.getElementById('a9_marital').value,
+            a10_work: document.getElementById('a10_work').value,
+            a11_gpa: gpa,
+            a12_study_hours_ts: ts,
+            a13_free_hours_tl: tl,
+            psqi_q1_bedtime: document.getElementById('psqi_q1').value,
+            psqi_q2_latency_min: q2,
+            psqi_q3_waketime: document.getElementById('psqi_q3').value,
+            psqi_q4_sleep_hours: q4,
+            psqi_q5a: getR('psqi_q5a'),
+            psqi_q5b: getR('psqi_q5b'),
+            psqi_q5c: getR('psqi_q5c'),
+            psqi_q5d: getR('psqi_q5d'),
+            psqi_q5e: getR('psqi_q5e'),
+            psqi_q5f: getR('psqi_q5f'),
+            psqi_q5g: getR('psqi_q5g'),
+            psqi_q5h: getR('psqi_q5h'),
+            psqi_q5i: getR('psqi_q5i'),
+            psqi_q5j: getR('psqi_q5j'),
+            psqi_q5j_desc: document.getElementById('psqi_q5j_text').value.trim(),
+            psqi_q6: getR('psqi_q6'),
+            psqi_q7: getR('psqi_q7'),
+            psqi_q8: getR('psqi_q8'),
+            psqi_q9: getR('psqi_q9'),
+            psqi_c1: psych.psqi.c1,
+            psqi_c2: psych.psqi.c2,
+            psqi_c3: psych.psqi.c3,
+            psqi_c4: psych.psqi.c4,
+            psqi_c5: psych.psqi.c5,
+            psqi_c6: psych.psqi.c6,
+            psqi_c7: psych.psqi.c7,
+            psqi_efficiency_pct: psych.psqi.efficiencyPct,
+            psqi_total: psych.psqi.total,
+            pss10_items: psych.pss.raw,
+            pss10_total: psych.pss.total10,
+            pss4_total: psych.pss.total4,
+            gad7_items: psych.gad7.raw,
+            gad7_total: psych.gad7.total,
+            phq9_items: psych.phq9.raw,
+            phq9_q10_func: psych.phq9.func,
+            phq9_total: psych.phq9.total,
+            phq8_nosleep_total: psych.phq9.phq8,
+            lotr_enabled: psych.lotr.enabled ? 1 : 0,
+            lotr_items: psych.lotr.enabled ? psych.lotr.raw.map(v => v ?? '') : Array(10).fill(''),
+            lotr_total: psych.lotr.enabled && psych.lotr.total !== null ? psych.lotr.total : '',
+            g1_screen: getOptionalR('g1_screen'),
+            g2_caffeine: getOptionalR('g2_caffeine'),
+            g3_concentration: getOptionalR('g3_concentration'),
+            g4_exam_season: getOptionalR('g4_exam_season'),
+            g5_physical_activity: getOptionalR('g5_physical_activity'),
+            g6_mental_state: getOptionalStr('g6_mental_state')
+        };
+
+        dataset.push(record);
+        saveDataset();
+        updateDatasetUI();
+        showSubmissionCard(record);
+        showToast(SURVEY_TEXTS.toasts.savedSuccess(record.id), 'success');
+    }
+
+    function showSubmissionCard(rec) {
+        const card = document.getElementById('submission-summary-card');
+        document.getElementById('sum-id').textContent = rec.id;
+        document.getElementById('sum-grid').innerHTML = `
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">PSQI (0–21)</span><strong class="text-lg font-mono text-white">${rec.psqi_total}</strong> <span class="text-[11px] text-teal-300">(${rec.psqi_total > 5 ? SURVEY_TEXTS.labels.poorSleep : SURVEY_TEXTS.labels.goodSleep})</span></div>
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">PSS-10 / PSS-4</span><strong class="text-lg font-mono text-white">${rec.pss10_total}</strong> <span class="text-[11px] text-slate-300">(${rec.pss4_total}/16)</span></div>
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">GAD-7 (0–21)</span><strong class="text-lg font-mono text-white">${rec.gad7_total}</strong></div>
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">PHQ-9 / PHQ-8</span><strong class="text-lg font-mono text-white">${rec.phq9_total}</strong> <span class="text-[11px] text-slate-300">(${rec.phq8_nosleep_total})</span></div>
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">LOT-R (0–24)</span><strong class="text-lg font-mono text-white">${rec.lotr_total !== '' ? rec.lotr_total : 'N/A'}</strong></div>
+                <div class="bg-white/10 p-3 rounded-xl"><span class="text-slate-300 block">Ngarkesa & Gjendja</span><strong class="text-sm font-mono text-teal-300">t_s:${rec.a12_study_hours_ts}h | ${rec.g6_mental_state || '—'}</strong></div>
+            `;
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // MODALITETI DEMO & RAPORTI PSIKOMETRIK PËR KONFERENCËN
+    // =========================================================================
+    function fillConferenceDemo() {
+        const cb = document.getElementById('consent_checkbox');
+        cb.checked = true;
+        toggleConsentState(true);
+
+        document.getElementById('a1_age').value = 21;
+        document.getElementById('a2_gender').value = 'Femër';
+        document.getElementById('a3_level').value = 'Bachelor';
+        document.getElementById('a4_year').value = 'III';
+        document.getElementById('a5_field').value = 'Inxhinieri, informatikë, arkitekturë';
+        document.getElementById('a6_residence_study').value = 'Me qira (vetëm ose me shokë)';
+        document.getElementById('a7_origin').value = 'Qytet';
+        document.getElementById('a8_only_child').value = 'Jo';
+        document.getElementById('a9_marital').value = 'Beqar/e pa partner';
+        document.getElementById('a10_work').value = 'Me kohë të pjesshme';
+        document.getElementById('a11_gpa').value = 8.75;
+        document.getElementById('a12_study_hours').value = 6.0;
+        document.getElementById('a13_free_hours').value = 2.5;
+
+        document.getElementById('psqi_q1').value = '00:30';
+        document.getElementById('psqi_q2').value = 25;
+        document.getElementById('psqi_q3').value = '07:15';
+        document.getElementById('psqi_q4').value = 6.0;
+
+        const q5Demo = { a: 2, b: 1, c: 0, d: 0, e: 0, f: 1, g: 0, h: 1, i: 0, j: 0 };
+        Object.entries(q5Demo).forEach(([k, v]) => {
+            const r = document.querySelector(`input[name="psqi_q5${k}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+        [1, 0, 1, 2].forEach((v, idx) => {
+            const r = document.querySelector(`input[name="psqi_q${idx + 6}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+
+        [2, 3, 3, 2, 2, 2, 2, 2, 2, 2].forEach((v, idx) => {
+            const r = document.querySelector(`input[name="pss10_${idx + 1}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+        [2, 1, 2, 2, 1, 1, 0].forEach((v, idx) => {
+            const r = document.querySelector(`input[name="gad7_${idx + 1}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+        [1, 1, 2, 2, 1, 1, 1, 0, 0].forEach((v, idx) => {
+            const r = document.querySelector(`input[name="phq9_${idx + 1}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+        document.querySelector('input[name="phq9_q10"][value="1"]').checked = true;
+        document.getElementById('phq9-safety-alert').classList.add('hidden');
+
+        [3, 2, 1, 3, 3, 3, 1, 2, 1, 3].forEach((v, idx) => {
+            const r = document.querySelector(`input[name="lotr_${idx + 1}"][value="${v}"]`);
+            if (r) r.checked = true;
+        });
+
+        document.querySelector('input[name="g1_screen"][value="3"]').checked = true;
+        document.querySelector('input[name="g2_caffeine"][value="2"]').checked = true;
+        document.querySelector('input[name="g3_concentration"][value="3"]').checked = true;
+        document.querySelector('input[name="g4_exam_season"][value="0"]').checked = true;
+        document.querySelector('input[name="g5_physical_activity"][value="1"]').checked = true;
+        document.querySelector('input[name="g6_mental_state"][value="E2"]').checked = true;
+
+        clearErrors();
+        updateProgressBar();
+        showToast('Formulari u plotësua me vlera shembull (100%) për shqyrtim nga komisioni.', 'info');
+    }
+
+    function openPsychometricModal() {
+        const p = calculatePsychometrics();
+        const fmt = (v, max) => v !== null ? `<span class="font-mono font-bold text-slate-900">${v}</span> / ${max}` : `<span class="text-slate-400 italic">E paplotësuar</span>`;
+
+        document.getElementById('psychometric-modal-body').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="font-bold text-slate-900">1. PSQI (Cilësia e Gjumit)</h4>
+                            <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono">Pragu &gt; 5</span>
+                        </div>
+                        <p class="text-lg mb-2">Rezultati Global: ${fmt(p.psqi.total, 21)}</p>
+                        <ul class="text-xs text-slate-600 space-y-1 font-mono">
+                            <li>C1 Cilësia subjektive: ${p.psqi.c1 ?? '—'}</li>
+                            <li>C2 Latenca e gjumit: ${p.psqi.c2 ?? '—'}</li>
+                            <li>C3 Kohëzgjatja: ${p.psqi.c3 ?? '—'}</li>
+                            <li>C4 Efikasiteti: ${p.psqi.c4 ?? '—'} (${p.psqi.efficiencyPct !== null ? p.psqi.efficiencyPct + '%' : '—'})</li>
+                            <li>C5 Shqetësimet (5b–5j): ${p.psqi.c5 ?? '—'}</li>
+                            <li>C6 Ilaçet për gjumë: ${p.psqi.c6 ?? '—'}</li>
+                            <li>C7 Mosfunksionimi ditor: ${p.psqi.c7 ?? '—'}</li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div>
+                            <h4 class="font-bold text-slate-900">2. PSS-10 & PSS-4 (Stresi i Perceptuar)</h4>
+                            <p class="text-base mt-1">PSS-10: ${fmt(p.pss.total10, 40)} &nbsp;|&nbsp; PSS-4: ${fmt(p.pss.total4, 16)}</p>
+                            <p class="text-[11px] text-slate-500">Pyetjet 4, 5, 7, 8 kthehen automatikisht (4 − pikë).</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200">
+                            <h4 class="font-bold text-slate-900">3. GAD-7 (Ankthi i Përgjithshëm)</h4>
+                            <p class="text-base mt-1">Totali: ${fmt(p.gad7.total, 21)} <span class="text-xs text-slate-500">(5 lehtë, 10 mesatar, 15 rëndë)</span></p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200">
+                            <h4 class="font-bold text-slate-900">4. PHQ-9 & PHQ-8 (Depresioni)</h4>
+                            <p class="text-base mt-1">PHQ-9: ${fmt(p.phq9.total, 27)} &nbsp;|&nbsp; PHQ-8 (pa Q3): ${fmt(p.phq9.phq8, 24)}</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200">
+                            <h4 class="font-bold text-slate-900">5. LOT-R (Optimizmi — Faktor Mbrojtës)</h4>
+                            <p class="text-base mt-1">${p.lotr.enabled ? fmt(p.lotr.total, 24) : '<span class="text-slate-400">Çaktivizuar</span>'}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        const modal = document.getElementById('psychometric-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closePsychometricModal() {
+        const modal = document.getElementById('psychometric-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function resetSurveyForm() {
+        document.getElementById('standardized-form').reset();
+        document.getElementById('psqi_q1').value = '23:30';
+        document.getElementById('psqi_q3').value = '07:30';
+        document.getElementById('phq9-safety-alert').classList.add('hidden');
+        document.getElementById('submission-summary-card').classList.add('hidden');
+        toggleConsentState(false);
+        clearErrors();
+        updateProgressBar();
+        showToast('Formulari u pastrua.', 'info');
+    }
+
+    // =========================================================================
+    // RUAJTJA NË LOCALSTORAGE, TABELA & EKSPORTI CSV
+    // =========================================================================
+    function loadDataset() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            dataset = raw ? JSON.parse(raw) : [];
+        } catch {
+            dataset = [];
+        }
+    }
+
+    function saveDataset() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
+        } catch {
+            showToast('Nuk u arrit ruajtja në memorien e shfletuesit.', 'error');
+        }
+    }
+
+    function updateDatasetUI() {
+        const n = dataset.length;
+        document.getElementById('badge-count').textContent = n;
+        document.getElementById('stat-n').textContent = n;
+
+        const emptyEl = document.getElementById('dataset-empty');
+        const wrapEl = document.getElementById('dataset-table-wrap');
+        const clearBtn = document.getElementById('btn-clear-dataset');
+
+        if (n === 0) {
+            emptyEl.classList.remove('hidden');
+            wrapEl.classList.add('hidden');
+            clearBtn.classList.add('hidden');
+            ['stat-psqi', 'stat-pss10', 'stat-gad7', 'stat-phq9'].forEach(id => document.getElementById(id).textContent = '—');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+
+        const avg = (arr) => (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2);
+        document.getElementById('stat-psqi').textContent = avg(dataset.map(r => r.psqi_total));
+        document.getElementById('stat-pss10').textContent = avg(dataset.map(r => r.pss10_total));
+        document.getElementById('stat-gad7').textContent = avg(dataset.map(r => r.gad7_total));
+        document.getElementById('stat-phq9').textContent = avg(dataset.map(r => r.phq9_total));
+
+        document.getElementById('dataset-tbody').innerHTML = dataset.slice().reverse().map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-indigo-700">${r.id}</td>
+                    <td class="py-3 px-4 font-sans text-slate-700">${r.a5_field.split(',')[0]} (Viti ${r.a4_year})</td>
+                    <td class="py-3 px-4">${r.a12_study_hours_ts}h / ${r.a13_free_hours_tl}h</td>
+                    <td class="py-3 px-4 font-bold ${r.psqi_total > 5 ? 'text-rose-600' : 'text-teal-700'}">${r.psqi_total}</td>
+                    <td class="py-3 px-4">${r.pss10_total} / ${r.pss4_total}</td>
+                    <td class="py-3 px-4">${r.gad7_total}</td>
+                    <td class="py-3 px-4">${r.phq9_total} (${r.phq8_nosleep_total})</td>
+                    <td class="py-3 px-4">${r.lotr_total !== '' ? r.lotr_total : '—'}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${r.g6_mental_state}</span></td>
+                    <td class="py-3 px-4 text-right">
+                        <button type="button" onclick="deleteRecord('${r.id}')" class="text-rose-600 hover:underline font-sans font-semibold">Fshi</button>
+                    </td>
+                </tr>
+            `).join('');
+    }
+
+    function deleteRecord(id) {
+        dataset = dataset.filter(r => r.id !== id);
+        saveDataset();
+        updateDatasetUI();
+        showToast(`Rekordi ${id} u fshi.`, 'info');
+    }
+
+    function confirmClearDataset() {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('modal-title').textContent = 'Fshirja e të gjitha të dhënave';
+        document.getElementById('modal-message').textContent = `Jeni të sigurt që dëshironi të fshini të gjitha ${dataset.length} rekordet e regjistruara? Ky veprim nuk mund të kthehet pas.`;
+        modalConfirmAction = () => {
+            dataset = [];
+            saveDataset();
+            updateDatasetUI();
+            showToast('Të gjitha rekordet u fshinë.', 'info');
+        };
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modalConfirmAction = null;
+    }
+
+    function addSampleRecordsToDataset() {
+        const samples = [
+            {
+                id: 'INF-SMPL1', timestamp: new Date().toISOString(), consent: 1,
+                a1_age: 20, a2_gender: 'Mashkull', a3_level: 'Bachelor', a4_year: 'II', a5_field: 'Inxhinieri, informatikë, arkitekturë',
+                a6_residence_study: 'Me familjen', a7_origin: 'Qytet', a8_only_child: 'Jo', a9_marital: 'Beqar/e pa partner', a10_work: 'Jo',
+                a11_gpa: 9.10, a12_study_hours_ts: 5.0, a13_free_hours_tl: 3.5,
+                psqi_q1_bedtime: '23:30', psqi_q2_latency_min: 15, psqi_q3_waketime: '07:30', psqi_q4_sleep_hours: 7.5,
+                psqi_q5a: 0, psqi_q5b: 1, psqi_q5c: 0, psqi_q5d: 0, psqi_q5e: 0, psqi_q5f: 0, psqi_q5g: 0, psqi_q5h: 0, psqi_q5i: 0, psqi_q5j: 0, psqi_q5j_desc: '',
+                psqi_q6: 0, psqi_q7: 0, psqi_q8: 0, psqi_q9: 1,
+                psqi_c1: 0, psqi_c2: 0, psqi_c3: 0, psqi_c4: 0, psqi_c5: 1, psqi_c6: 0, psqi_c7: 1, psqi_efficiency_pct: 93.8, psqi_total: 2,
+                pss10_items: [1, 1, 1, 3, 3, 1, 3, 3, 1, 1], pss10_total: 10, pss4_total: 4,
+                gad7_items: [1, 0, 1, 0, 0, 1, 0], gad7_total: 3,
+                phq9_items: [0, 0, 1, 1, 0, 0, 0, 0, 0], phq9_q10_func: 0, phq9_total: 2, phq8_nosleep_total: 1,
+                lotr_enabled: 1, lotr_items: [3, 3, 1, 4, 3, 3, 1, 3, 1, 4], lotr_total: 20,
+                g1_screen: 1, g2_caffeine: 1, g3_concentration: 4, g4_exam_season: 0, g5_physical_activity: 2, g6_mental_state: 'E1'
+            },
+            {
+                id: 'INF-SMPL2', timestamp: new Date().toISOString(), consent: 1,
+                a1_age: 21, a2_gender: 'Femër', a3_level: 'Bachelor', a4_year: 'III', a5_field: 'Inxhinieri, informatikë, arkitekturë',
+                a6_residence_study: 'Në konvikt', a7_origin: 'Fshat', a8_only_child: 'Po', a9_marital: 'Beqar/e me partner', a10_work: 'Me kohë të pjesshme',
+                a11_gpa: 7.80, a12_study_hours_ts: 7.5, a13_free_hours_tl: 1.5,
+                psqi_q1_bedtime: '02:00', psqi_q2_latency_min: 45, psqi_q3_waketime: '07:30', psqi_q4_sleep_hours: 4.5,
+                psqi_q5a: 3, psqi_q5b: 2, psqi_q5c: 1, psqi_q5d: 0, psqi_q5e: 0, psqi_q5f: 1, psqi_q5g: 1, psqi_q5h: 2, psqi_q5i: 1, psqi_q5j: 0, psqi_q5j_desc: '',
+                psqi_q6: 3, psqi_q7: 1, psqi_q8: 2, psqi_q9: 3,
+                psqi_c1: 3, psqi_c2: 3, psqi_c3: 3, psqi_c4: 1, psqi_c5: 1, psqi_c6: 1, psqi_c7: 3, psqi_efficiency_pct: 81.8, psqi_total: 15,
+                pss10_items: [3, 4, 4, 1, 1, 3, 1, 1, 3, 4], pss10_total: 33, pss4_total: 14,
+                gad7_items: [3, 2, 3, 2, 2, 2, 2], gad7_total: 16,
+                phq9_items: [2, 2, 3, 3, 2, 2, 2, 1, 0], phq9_q10_func: 2, phq9_total: 17, phq8_nosleep_total: 14,
+                lotr_enabled: 1, lotr_items: [1, 1, 3, 1, 2, 2, 3, 1, 3, 1], lotr_total: 6,
+                g1_screen: 4, g2_caffeine: 4, g3_concentration: 2, g4_exam_season: 1, g5_physical_activity: 0, g6_mental_state: 'E3'
+            },
+            {
+                id: 'INF-SMPL3', timestamp: new Date().toISOString(), consent: 1,
+                a1_age: 23, a2_gender: 'Mashkull', a3_level: 'Master', a4_year: 'I', a5_field: 'Inxhinieri, informatikë, arkitekturë',
+                a6_residence_study: 'Me qira (vetëm ose me shokë)', a7_origin: 'Qytet', a8_only_child: 'Jo', a9_marital: 'Beqar/e pa partner', a10_work: 'Me kohë të plotë',
+                a11_gpa: 8.40, a12_study_hours_ts: 4.5, a13_free_hours_tl: 2.0,
+                psqi_q1_bedtime: '00:45', psqi_q2_latency_min: 20, psqi_q3_waketime: '07:15', psqi_q4_sleep_hours: 6.0,
+                psqi_q5a: 1, psqi_q5b: 1, psqi_q5c: 0, psqi_q5d: 0, psqi_q5e: 0, psqi_q5f: 0, psqi_q5g: 1, psqi_q5h: 1, psqi_q5i: 0, psqi_q5j: 0, psqi_q5j_desc: '',
+                psqi_q6: 1, psqi_q7: 0, psqi_q8: 1, psqi_q9: 2,
+                psqi_c1: 1, psqi_c2: 1, psqi_c3: 1, psqi_c4: 0, psqi_c5: 1, psqi_c6: 0, psqi_c7: 2, psqi_efficiency_pct: 92.3, psqi_total: 6,
+                pss10_items: [2, 2, 3, 2, 2, 2, 2, 2, 2, 2], pss10_total: 21, pss4_total: 8,
+                gad7_items: [2, 1, 2, 1, 1, 1, 0], gad7_total: 8,
+                phq9_items: [1, 1, 2, 2, 1, 1, 1, 0, 0], phq9_q10_func: 1, phq9_total: 9, phq8_nosleep_total: 7,
+                lotr_enabled: 1, lotr_items: [2, 2, 2, 3, 3, 3, 2, 2, 2, 3], lotr_total: 14,
+                g1_screen: 3, g2_caffeine: 3, g3_concentration: 3, g4_exam_season: 0, g5_physical_activity: 1, g6_mental_state: 'E2'
+            }
+        ];
+        dataset.push(...samples);
+        saveDataset();
+        updateDatasetUI();
+        showToast('U shtuan 3 rekorde shembull në bazën e të dhënave.', 'success');
+    }
+
+    function exportFullCSV() {
+        if (dataset.length === 0) {
+            showToast('Nuk ka rekorde për të eksportuar. Plotësoni pyetësorin ose shtoni rekorde shembull.', 'error');
+            return;
+        }
+
+        const headers = [
+            'ID_Anonime', 'Data_Regjistrimit', 'Pelqimi',
+            'A1_Mosha', 'A2_Gjinia', 'A3_Niveli', 'A4_Viti', 'A5_Fusha',
+            'A6_Vendbanimi_Studim', 'A7_Origjina', 'A8_Femije_Vetem', 'A9_Gjendja_Civile', 'A10_Punesimi',
+            'A11_Nota_Mesatare', 'A12_Ore_Studimi_ts', 'A13_Ore_Lira_tl',
+            'PSQI_Q1_Ora_Shtrirjes', 'PSQI_Q2_Latenca_Min', 'PSQI_Q3_Ora_Zgjimit', 'PSQI_Q4_Ore_Gjumi',
+            'PSQI_Q5a', 'PSQI_Q5b', 'PSQI_Q5c', 'PSQI_Q5d', 'PSQI_Q5e', 'PSQI_Q5f', 'PSQI_Q5g', 'PSQI_Q5h', 'PSQI_Q5i', 'PSQI_Q5j', 'PSQI_Q5j_Pershkrimi',
+            'PSQI_Q6', 'PSQI_Q7', 'PSQI_Q8', 'PSQI_Q9',
+            'PSQI_C1', 'PSQI_C2', 'PSQI_C3', 'PSQI_C4', 'PSQI_C5', 'PSQI_C6', 'PSQI_C7', 'PSQI_Efikasiteti_Pct', 'PSQI_Total',
+            ...Array.from({ length: 10 }, (_, i) => `PSS10_Q${i + 1}`), 'PSS10_Total', 'PSS4_Total',
+            ...Array.from({ length: 7 }, (_, i) => `GAD7_Q${i + 1}`), 'GAD7_Total',
+            ...Array.from({ length: 9 }, (_, i) => `PHQ9_Q${i + 1}`), 'PHQ9_Q10_Funksional', 'PHQ9_Total', 'PHQ8_NoSleep_Total',
+            'LOTR_Aktiv', ...Array.from({ length: 10 }, (_, i) => `LOTR_Q${i + 1}`), 'LOTR_Total',
+            'G1_Ekrani_Min', 'G2_Kafeina', 'G3_Perqendrimi', 'G4_Sezon_Provimesh', 'G5_Aktiviteti_Fizik', 'G6_Gjendja_Mendore'
+        ];
+
+        const escapeCSV = (val) => {
+            if (val === null || val === undefined) return '';
+            const s = String(val);
+            return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+
+        const rows = dataset.map(r => [
+            r.id, r.timestamp, r.consent,
+            r.a1_age, r.a2_gender, r.a3_level, r.a4_year, r.a5_field,
+            r.a6_residence_study, r.a7_origin, r.a8_only_child, r.a9_marital, r.a10_work,
+            r.a11_gpa, r.a12_study_hours_ts, r.a13_free_hours_tl,
+            r.psqi_q1_bedtime, r.psqi_q2_latency_min, r.psqi_q3_waketime, r.psqi_q4_sleep_hours,
+            r.psqi_q5a, r.psqi_q5b, r.psqi_q5c, r.psqi_q5d, r.psqi_q5e, r.psqi_q5f, r.psqi_q5g, r.psqi_q5h, r.psqi_q5i, r.psqi_q5j, r.psqi_q5j_desc,
+            r.psqi_q6, r.psqi_q7, r.psqi_q8, r.psqi_q9,
+            r.psqi_c1, r.psqi_c2, r.psqi_c3, r.psqi_c4, r.psqi_c5, r.psqi_c6, r.psqi_c7, r.psqi_efficiency_pct, r.psqi_total,
+            ...r.pss10_items, r.pss10_total, r.pss4_total,
+            ...r.gad7_items, r.gad7_total,
+            ...r.phq9_items, r.phq9_q10_func, r.phq9_total, r.phq8_nosleep_total,
+            r.lotr_enabled, ...r.lotr_items, r.lotr_total,
+            r.g1_screen, r.g2_caffeine, r.g3_concentration, r.g4_exam_season, r.g5_physical_activity, r.g6_mental_state
+        ].map(escapeCSV).join(','));
+
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pyetesori_standardizuar_te_dhenat_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Skedari CSV me ${dataset.length} rekorde u shkarkua me sukses!`, 'success');
+    }
+
+    // =========================================================================
+    // NAVIGIMI MIDIS TAB-EVE & NJOFTIMET (TOAST)
+    // =========================================================================
+    function switchTab(tab) {
+        const viewSurvey = document.getElementById('view-survey');
+        const viewData = document.getElementById('view-data');
+        const btnSurvey = document.getElementById('tab-btn-survey');
+        const btnData = document.getElementById('tab-btn-data');
+
+        if (tab === 'survey') {
+            viewSurvey.classList.remove('hidden');
+            viewData.classList.add('hidden');
+            btnSurvey.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-indigo-600 text-white shadow-md';
+            btnData.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white';
+        } else {
+            viewSurvey.classList.add('hidden');
+            viewData.classList.remove('hidden');
+            btnData.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-indigo-600 text-white shadow-md';
+            btnSurvey.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white';
+            updateDatasetUI();
+        }
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+            success: 'bg-teal-900 border-teal-700 text-white',
+            error: 'bg-rose-900 border-rose-700 text-white',
+            info: 'bg-slate-900 border-slate-700 text-white'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto p-4 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3500);
+    }
+</script>
+</body>
+</html>
